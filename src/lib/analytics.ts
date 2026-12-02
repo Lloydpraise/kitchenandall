@@ -116,8 +116,35 @@ function flush() {
   if (queue.length) flush();
 }
 
+// Site actions that count as Google Ads conversions, and which label (set in layout.astro from env vars) each one uses.
+const GOOGLE_CONVERSIONS: Partial<Record<TrackEvent, 'order' | 'whatsapp' | 'call' | 'quote'>> = {
+  order_sent: 'order',
+  whatsapp_click: 'whatsapp',
+  call_click: 'call',
+  quote_submit: 'quote',
+};
+
+// Sends the action to GA4 (as a key event candidate) and, when its label is set, as a Google Ads conversion.
+function googleConversion(event: TrackEvent, props: TrackProps) {
+  let kind = GOOGLE_CONVERSIONS[event];
+  // The order buttons on the product page (main "Ask about this product on WhatsApp" and the mobile sticky bar) also count as a Purchase.
+  // Other WhatsApp buttons (floating, footer, "Chat on WhatsApp" help box) do not.
+  if (event === 'whatsapp_click' && ['product-buy-panel', 'mobile-sticky-bar'].includes(String(props.location))) kind = 'order';
+  const g = (window as any).__knaGoogle;
+  const gtag = (window as any).gtag;
+  if (!kind || !g || typeof gtag !== 'function') return;
+  const value = typeof props.value === 'number' && props.value > 0 ? props.value : undefined;
+  const money = value ? { value, currency: 'KES' } : {};
+  gtag('event', event, { send_to: g.ga4, transport_type: 'beacon', ...money });
+  const label = g.labels?.[kind];
+  if (g.ads && label) {
+    gtag('event', 'conversion', { send_to: `${g.ads}/${label}`, transport_type: 'beacon', ...money });
+  }
+}
+
 export function track(event: TrackEvent, props: TrackProps = {}) {
   if (!isBrowser) return;
+  try { googleConversion(event, props); } catch { /* never break the site */ }
   try {
     if (navigator.webdriver) return;
     const s = session();
@@ -189,6 +216,9 @@ export function initAutoTracking() {
       // Links can name the product they lead to (e.g. sale products in the home deals banner).
       const pid = el.getAttribute('data-product-id');
       const extra: TrackProps = pid ? { product_id: Number(pid), product_name: el.getAttribute('data-product-name'), value: Number(el.getAttribute('data-value')) || null } : {};
+      // A button can also carry just a value (e.g. the product page WhatsApp buttons) without naming a product.
+      const dv = Number(el.getAttribute('data-value'));
+      if (!pid && dv > 0) extra.value = dv;
       track(event, { label, location, ...extra });
     }
   }, { capture: true });

@@ -51,6 +51,21 @@ const activeCategory = categories.find((c) => currentPath === categoryUrl(c) || 
 
 // Check if we're on a product page
 const isProductPage = Astro.url.pathname.startsWith('/product/');
+const isAdminPage = currentPath.startsWith('/admin');
+
+// Google Ads conversion tracking (account 854-359-5900, conversion action "Purchase").
+// Only the WhatsApp checkout order (order_sent, the "send order on WhatsApp" button on /checkout) counts as the Purchase.
+// Other WhatsApp/call/quote labels stay empty on purpose: add a label here only after creating that conversion action in Google Ads.
+const googleTags = {
+  ga4: 'G-SF0DQLQ6EL',
+  ads: 'AW-18438028421',
+  labels: {
+    order: 'h1M_CKu1nPEcEIX599dE',
+    whatsapp: '',
+    call: '',
+    quote: '',
+  },
+};
 
 const socialLinks = [
   {
@@ -92,6 +107,24 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-57XMH7ZT');</script>
 <!-- End Google Tag Manager -->
+
+  <!-- Google tag (gtag.js): GA4 + Google Ads, sitewide in <head>, not loaded on /admin pages.
+       The Google Ads tag stores the ad click id (gclid) in a first-party cookie on every landing page;
+       conversions are sent from src/lib/analytics.ts (order sent, WhatsApp, call, quote). -->
+  {!isAdminPage && (
+    <>
+      <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-SF0DQLQ6EL"></script>
+      <script is:inline define:vars={{ googleTags }}>
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function gtag(){ window.dataLayer.push(arguments); };
+        window.__knaGoogle = googleTags;
+        gtag('js', new Date());
+        gtag('config', googleTags.ga4);
+        if (googleTags.ads) gtag('config', googleTags.ads);
+      </script>
+    </>
+  )}
+  <!-- End Google tag -->
 
 </head>
 <body class="min-h-full flex flex-col font-sans bg-white">

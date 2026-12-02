@@ -291,6 +291,7 @@ export default function ProductDetail({ product }: { product: Product }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-track-area="product-buy-panel"
+                data-value={Number(product.price) || undefined}
                 className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#25D366] hover:bg-green-50 hover:shadow-md"
               >
                 <WhatsAppIcon className="h-6 w-6" />
@@ -423,6 +424,7 @@ export default function ProductDetail({ product }: { product: Product }) {
             target="_blank"
             rel="noopener noreferrer"
             data-track-area="mobile-sticky-bar"
+                data-value={Number(product.price) || undefined}
             className="inline-flex min-h-[52px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#25D366] px-2 text-xs min-[380px]:text-[13px] font-black uppercase tracking-normal min-[380px]:tracking-wide text-white shadow-lg shadow-green-600/30 transition active:scale-[0.98] hover:bg-[#1ebe5b]"
           >
             <WhatsAppIcon className="h-4 w-4" chip />
